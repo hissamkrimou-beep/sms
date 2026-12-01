@@ -365,6 +365,23 @@ else:
                     else:
                         st.error("Compétition non trouvée — entre le slug manuellement")
 
+        if len(competitions) >= 2:
+            comp3_query = st.text_input("Compétition 3 (optionnel)")
+            if comp3_query:
+                comp3_slug, comp3_name = find_competition_info(comp3_query)
+                if comp3_slug:
+                    st.success(f"✓ {comp3_name} ({comp3_slug})")
+                    competitions.append(comp3_slug)
+                    competition_names.append(comp3_name)
+                else:
+                    manual_slug3 = st.text_input("Slug manuel compétition 3", key="manual_comp3")
+                    if manual_slug3:
+                        st.success(f"✓ Slug manuel: {manual_slug3}")
+                        competitions.append(manual_slug3)
+                        competition_names.append(manual_slug3)
+                    else:
+                        st.error("Compétition non trouvée — entre le slug manuellement")
+
     # ── 3b. Position ─────────────────────────────────────────────────────
     POSITIONS = ["Goalkeeper", "Defender", "Midfielder", "Forward"]
     positions = st.multiselect("Position (optionnel)", POSITIONS)
@@ -472,7 +489,7 @@ else:
 
             milestone_reward_type = st.selectbox(
                 "Type de reward",
-                ["Clues", "Essence", "Market Credit", "XP"],
+                ["Clues", "Essence", "Market Credit", "XP"] + (["Shards"] if sport == "football" else []),
                 key="fb_ms_reward_type",
             )
 
@@ -491,6 +508,8 @@ else:
                         st.session_state[f"fb_ms_rw_{j}"] = j + 1
                     elif milestone_reward_type == "XP":
                         st.session_state[f"fb_ms_rw_{j}"] = 300 * (j + 1)
+                    elif milestone_reward_type == "Shards":
+                        st.session_state[f"fb_ms_rw_{j}"] = 2 * (j + 1)
                     else:  # Market Credit
                         st.session_state[f"fb_ms_rw_{j}"] = 100 * (j + 1)
                 st.session_state["_fb_ms_rw_prev_type"] = milestone_reward_type
@@ -588,7 +607,7 @@ else:
             },
         }
 
-        reward_type = st.selectbox("Type de reward", ["essence", "clues", "market credit", "xp"])
+        reward_type = st.selectbox("Type de reward", ["essence", "clues", "market credit", "xp"] + (["shards"] if sport == "football" else []))
 
         if reward_type == "clues":
             sport_clues = {label: currency for label, currency in CLUE_OPTIONS_BY_SPORT[sport]}
@@ -630,6 +649,13 @@ else:
             "unique":     (2, 10),
         }
 
+        SHARD_REWARDS_BY_RARITY = {
+            "limited":    (2, 10),
+            "rare":       (2, 10),
+            "super_rare": (2, 10),
+            "unique":     (2, 10),
+        }
+
         XP_REWARDS_BY_RARITY = {
             "limited":    (300, 1500),
             "rare":       (300, 1500),
@@ -647,6 +673,9 @@ else:
             elif reward_type == "xp":
                 default_per_pick = XP_REWARDS_BY_RARITY[rarities[0]][0]
                 default_total = XP_REWARDS_BY_RARITY[rarities[0]][1]
+            elif reward_type == "shards":
+                default_per_pick = SHARD_REWARDS_BY_RARITY[rarities[0]][0]
+                default_total = SHARD_REWARDS_BY_RARITY[rarities[0]][1]
             else:
                 default_per_pick = REWARDS_BY_RARITY[sport][rarities[0]][0]
                 default_total = REWARDS_BY_RARITY[sport][rarities[0]][1]
@@ -657,6 +686,8 @@ else:
             st.info("Rewards clues : 2/pick, 10 total par rareté")
         elif reward_type == "xp":
             st.info("Rewards XP : 300/pick, 1500 total par rareté")
+        elif reward_type == "shards":
+            st.info("Rewards Shards : 2/pick, 10 total par rareté")
         else:
             st.info("Rewards auto par rareté (Football: 50/500 L/R/SR, 30/250 U — NBA: 50/250 toutes)")
 
@@ -848,6 +879,10 @@ else:
                         reward_config = {
                             "in_game_currencies": [{"amount": amt, "currency": f"{rarity.upper()}_XP"}]
                         }
+                    elif milestone_reward_type == "Shards":
+                        reward_config = {
+                            "in_game_currencies": [{"amount": amt, "currency": "SKIN_SHARD"}]
+                        }
                     else:  # Clues
                         reward_config = {
                             "in_game_currencies": [{"amount": amt, "currency": f"{rarity.upper()}_{milestone_clue_currency}"}]
@@ -907,6 +942,8 @@ else:
                     r_per_pick, r_total = CLUE_REWARDS_BY_RARITY[rarity]
                 elif reward_type == "xp":
                     r_per_pick, r_total = XP_REWARDS_BY_RARITY[rarity]
+                elif reward_type == "shards":
+                    r_per_pick, r_total = SHARD_REWARDS_BY_RARITY[rarity]
                 else:
                     r_per_pick, r_total = REWARDS_BY_RARITY[sport][rarity]
 

@@ -435,6 +435,9 @@ def generate_description(sport, mode, target, reward_per_pick, reward_total, ess
     elif reward_type == "xp":
         reward_label = "XP"
         reward_label_total = "XP"
+    elif reward_type == "shards":
+        reward_label = "Shard" + ("s" if reward_per_pick > 1 else "")
+        reward_label_total = "Shard" + ("s" if reward_total > 1 else "")
     else:
         # En football, utiliser "All-Star Essence" si l'essence n'est pas précisée
         if sport == "football" and essence_name in ("Essence", ""):
@@ -563,6 +566,8 @@ def generate_milestone_description(sport, milestones, milestone_reward_amounts, 
         reward_unit = CLUE_LABELS.get(clue_currency, "Clue")
     elif milestone_reward_type.lower() == "xp":
         reward_unit = "XP"
+    elif milestone_reward_type.lower() == "shards":
+        reward_unit = "Shards"
     else:
         if sport == "football" and essence_name in ("Essence", "", None):
             reward_unit = "All-Star Essence"
@@ -981,12 +986,15 @@ def build_reward(params):
                 },
             }
         reward = {"by_appearance": by_appearance}
-    elif reward_type in ("clues", "xp"):
-        if reward_type == "xp":
-            base_currency = "XP"
+    elif reward_type in ("clues", "xp", "shards"):
+        if reward_type == "shards":
+            currency = "SKIN_SHARD"
         else:
-            base_currency = params.get("clue_currency") or "BEST_STAR_RANK_CRAFT_CLUE"
-        currency = f"{params['rarity'].upper()}_{base_currency}"
+            if reward_type == "xp":
+                base_currency = "XP"
+            else:
+                base_currency = params.get("clue_currency") or "BEST_STAR_RANK_CRAFT_CLUE"
+            currency = f"{params['rarity'].upper()}_{base_currency}"
         by_appearance = {
             "filter": "by_rarity",
             "in_game_currencies": [
