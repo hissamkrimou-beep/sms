@@ -402,14 +402,30 @@ if not selected_gw_start:
     st.stop()
 
 selected_label = f"{selected_gw_start.strftime('%a %d %b')} → {selected_gw_end.strftime('%a %d %b %Y')}"
-st.caption(f"**{selected_label}** — `{selected_slug}`")
+
+def fetch_gw_fixture(gw_start, gw_end):
+    """Sorare names a fixture after its first match day, not the GW start
+    (e.g. GW 25-29 dec with no game on the 25th -> football-26-29-dec-2026).
+    Try each possible start day until a fixture is found."""
+    d = gw_start
+    while d < gw_end:
+        try:
+            return fetch_fixture_games(build_gw_slug(d, gw_end), api_key=api_key)
+        except Exception as e:
+            if "not found" not in str(e).lower():
+                raise
+        d += timedelta(days=1)
+    raise Exception(f"Aucune So5Fixture trouvee entre le {gw_start} et le {gw_end}")
+
 
 with st.spinner("Chargement des matchs..."):
     try:
-        fixture_data = fetch_fixture_games(selected_slug, api_key=api_key)
+        fixture_data = fetch_gw_fixture(selected_gw_start, selected_gw_end)
     except Exception as e:
         st.error(f"Erreur API : {e}")
         st.stop()
+
+st.caption(f"**{selected_label}** — `{fixture_data['slug']}`")
 
 games = fixture_data["games"]
 all_playing = get_licensed_teams_playing(games)
